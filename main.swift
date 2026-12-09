@@ -45,6 +45,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         loadRetryCount = 0
     }
 
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        self.loadAppURL()
+    }
+
     func getZhipuApiKey() -> String {
         if let envKey = ProcessInfo.processInfo.environment["ZHIPU_API_KEY"], !envKey.isEmpty {
             return envKey
@@ -113,6 +117,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         config.defaultWebpagePreferences.allowsContentJavaScript = true
 
         let zhipuKey = getZhipuApiKey()
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "'", with: "\\'")
+            .replacingOccurrences(of: "\n", with: "")
+            .replacingOccurrences(of: "\r", with: "")
         let jsSource = "window.__NATIVE_ENV__ = { ZHIPU_API_KEY: '\(zhipuKey)' };"
         let userScript = WKUserScript(source: jsSource, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         config.userContentController.addUserScript(userScript)
@@ -125,11 +133,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         // Setup Native Menus
         setupMenus()
 
-        // Clear WebKit cache on launch so fresh updates load immediately
-        WKWebsiteDataStore.default().removeData(ofTypes: [WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache], modifiedSince: Date.distantPast) { }
-
-        // Start loading URL; if server takes 100-300ms to bind, navigationDelegate retries seamlessly
-        self.loadAppURL()
+        // Clear WebKit cache on launch, then load URL so fresh updates load immediately without race
+        WKWebsiteDataStore.default().removeData(ofTypes: [WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache], modifiedSince: Date.distantPast) {
+            DispatchQueue.main.async {
+                self.loadAppURL()
+            }
+        }
 
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -246,6 +255,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
     @objc func quitApp() {
         cleanup()
         NSApp.terminate(nil)
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag {
+            window?.makeKeyAndOrderFront(nil)
+        }
+        return true
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

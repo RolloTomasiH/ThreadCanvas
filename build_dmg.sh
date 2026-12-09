@@ -4,7 +4,7 @@ set -e
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 cd "$DIR"
 
-VERSION="1.0.2"
+VERSION="1.0.3"
 VOL_NAME="ThreadCanvas"
 DMG_NAME="ThreadCanvas-v${VERSION}-macOS.dmg"
 OUTPUT_DIR="$DIR/release"
@@ -29,7 +29,7 @@ ln -s /Applications "$STAGING_DIR/Applications"
 
 # 确保属性干净且签名有效
 xattr -cr "$STAGING_DIR/ThreadCanvas.app" 2>/dev/null || true
-codesign --force --deep -s - "$STAGING_DIR/ThreadCanvas.app" 2>/dev/null || true
+codesign --force --deep -s - "$STAGING_DIR/ThreadCanvas.app"
 
 echo "===> 3. 正在生成高压缩比 DMG 镜像..."
 rm -f "$DMG_PATH"

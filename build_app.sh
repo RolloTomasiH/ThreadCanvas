@@ -41,7 +41,7 @@ cat << 'EOF' > "$APP_DIR/Contents/Info.plist"
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.2</string>
+    <string>1.0.3</string>
     <key>CFBundleVersion</key>
     <string>1</string>
     <key>LSMinimumSystemVersion</key>
@@ -69,14 +69,18 @@ elif [ -f "/tmp/candidate_icons/AppleCanvasPro.icns" ]; then
     cp "/tmp/candidate_icons/AppleCanvasPro.icns" "$APP_DIR/Contents/Resources/AppIcon.icns"
 fi
 
+# Remove any stray recursive symlink inside .app bundle
+rm -rf "$APP_DIR/ThreadCanvas.app"
+
 # Ensure clean attributes and ad-hoc code signature for Gatekeeper
 xattr -cr "$APP_DIR" 2>/dev/null || true
-codesign --force --deep -s - "$APP_DIR" 2>/dev/null || true
+codesign --force --deep -s - "$APP_DIR"
+codesign -vvv "$APP_DIR"
 
 touch "$APP_DIR"
 
-# Update Desktop Symlink
-ln -sf "$APP_DIR" "$HOME/Desktop/ThreadCanvas.app"
+# Update Desktop Symlink cleanly (-h prevents placing symlink inside target dir)
+ln -shf "$APP_DIR" "$HOME/Desktop/ThreadCanvas.app"
 
 # Migrate WebKit WebsiteData if needed so user's local projects exist out of the box
 LEGACY_WEBKIT="$HOME/Library/WebKit/com.workbuddy.canvasresearcher"

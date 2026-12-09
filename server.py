@@ -202,8 +202,20 @@ class ThreadCanvasHandler(SimpleHTTPRequestHandler):
 
         req = urllib.request.Request(target_url, data=body, headers=headers)
 
+        def open_upstream():
+            try:
+                return urllib.request.urlopen(req, timeout=120)
+            except urllib.error.HTTPError:
+                raise
+            except (urllib.error.URLError, ConnectionRefusedError, OSError) as proxy_err:
+                if urllib.request.getproxies():
+                    log_proxy(f"System proxy failed ({proxy_err}), retrying direct connection...")
+                    direct_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                    return direct_opener.open(req, timeout=120)
+                raise
+
         try:
-            with urllib.request.urlopen(req, timeout=120) as resp:
+            with open_upstream() as resp:
                 log_proxy(f"UPSTREAM SUCCESS: status={resp.status}")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream; charset=utf-8")

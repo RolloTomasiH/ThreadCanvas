@@ -8,7 +8,7 @@ import ModelSettingsModal from './ModelSettingsModal';
 import DraftManagerModal from './DraftManagerModal';
 import HarnessModal from './HarnessModal';
 import AppearanceModal from './AppearanceModal';
-import { streamChatCompletion, getStoredLLMSettings } from '../../services/llm';
+import { streamChatCompletion, getStoredLLMSettings, saveStoredLLMSettings } from '../../services/llm';
 import { getStoredHarnessSettings, BUILTIN_ROLE_HARNESSES } from '../../services/harness';
 import { exportToObsidianCanvas, exportToMarkdownOutline, downloadFile } from '../../services/canvasExporter';
 import { normalizeCanvasProject, normalizeCanvasData } from '../../services/canvasNormalizer';
@@ -96,8 +96,11 @@ export default function InfiniteCanvas() {
 
           let curKey = prev.apiKey;
           if (!curKey) {
-            curKey = updatedKeys[prev.providerCategory] || updatedKeys.zhipu || '';
-            changed = true;
+            const candidateKey = updatedKeys[prev.providerCategory] || updatedKeys.zhipu || '';
+            if (candidateKey) {
+              curKey = candidateKey;
+              changed = true;
+            }
           }
           if (changed) {
             const next = { ...prev, apiKey: curKey, providerKeys: updatedKeys };
